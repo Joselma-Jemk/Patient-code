@@ -1,0 +1,266 @@
+
+
+// ============================================
+// AJOUTS À FAIRE DANS PATIPEPINIEREPREMIUM
+// ============================================
+
+// 1. AJOUTER CES useState APRÈS LES EXISTANTS (ligne ~30):
+/*
+  const [numeroFacture, setNumeroFacture] = useState("");
+  const [dateFacture, setDateFacture] = useState("");
+  const [factureVisible, setFactureVisible] = useState(false);
+  const [historiqueFactures, setHistoriqueFactures] = useState([]);
+  const [modalHistorique, setModalHistorique] = useState(false);
+*/
+
+// 2. AJOUTER CES FONCTIONS APRÈS reinitialiserCommande():
+/*
+  const genererNumeroFacture = () => {
+    const date = new Date();
+    const prefix = "PP";
+    const annee = date.getFullYear().toString().slice(-2);
+    const mois = String(date.getMonth() + 1).padStart(2, '0');
+    const jour = String(date.getDate()).padStart(2, '0');
+    const random = Math.floor(1000 + Math.random() * 9000);
+    return `${prefix}-${annee}${mois}${jour}-${random}`;
+  };
+
+  const creerFacture = () => {
+    const num = genererNumeroFacture();
+    const date = new Date().toLocaleDateString('fr-FR', {
+      day: '2-digit', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit'
+    });
+    setNumeroFacture(num);
+    setDateFacture(date);
+
+    const nouvelleFacture = {
+      numero: num,
+      date: date,
+      client: `${infosClient.prenom} ${infosClient.nom}`,
+      telephone: infosClient.telephone,
+      email: infosClient.email,
+      pays: infosClient.pays,
+      ville: infosClient.ville,
+      adresse: infosClient.adresse,
+      articles: panier.map(item => ({
+        nom: item.nom,
+        qt: item.qt,
+        prixUnitaire: item.prix,
+        total: item.prix * item.qt
+      })),
+      sousTotal: totalPanier + economieTotale,
+      remise: economieTotale,
+      total: totalPanier,
+      statut: "Payée"
+    };
+
+    setHistoriqueFactures(prev => [nouvelleFacture, ...prev]);
+    setFactureVisible(true);
+    montrerNotification('Facture générée avec succès !');
+  };
+
+  const imprimerFacture = () => {
+    const printWindow = window.open('', '_blank');
+    if (!printWindow) return;
+
+    const factureHTML = `<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <title>Facture ${numeroFacture}</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Segoe UI', Arial, sans-serif; background: #f5f5f5; padding: 40px; }
+    .facture-container { max-width: 800px; margin: 0 auto; background: white; padding: 50px; box-shadow: 0 0 20px rgba(0,0,0,0.1); }
+    .header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 40px; padding-bottom: 30px; border-bottom: 3px solid #15803d; }
+    .logo-section { display: flex; align-items: center; gap: 15px; }
+    .logo-icon { font-size: 48px; }
+    .logo-text h1 { color: #15803d; font-size: 28px; }
+    .logo-text p { color: #666; font-size: 12px; }
+    .facture-info { text-align: right; }
+    .facture-info h2 { color: #15803d; font-size: 32px; margin-bottom: 10px; }
+    .facture-info p { color: #666; margin: 5px 0; }
+    .badge-payee { display: inline-block; background: #dcfce7; color: #15803d; padding: 8px 20px; border-radius: 20px; font-weight: bold; font-size: 14px; margin-top: 10px; }
+    .section { margin-bottom: 30px; }
+    .section-title { color: #15803d; font-size: 14px; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 10px; font-weight: bold; }
+    .client-info { background: #f0fdf4; padding: 20px; border-radius: 10px; }
+    .client-info p { margin: 5px 0; color: #333; }
+    table { width: 100%; border-collapse: collapse; margin: 20px 0; }
+    th { background: #15803d; color: white; padding: 15px; text-align: left; font-weight: 600; }
+    td { padding: 15px; border-bottom: 1px solid #e5e7eb; color: #333; }
+    tr:nth-child(even) { background: #f9fafb; }
+    .text-right { text-align: right; }
+    .totals { margin-top: 30px; border-top: 2px solid #e5e7eb; padding-top: 20px; }
+    .total-row { display: flex; justify-content: space-between; padding: 10px 0; }
+    .total-row.grand-total { font-size: 20px; font-weight: bold; color: #15803d; border-top: 2px solid #15803d; margin-top: 10px; padding-top: 15px; }
+    .footer { margin-top: 50px; padding-top: 30px; border-top: 1px solid #e5e7eb; text-align: center; color: #666; font-size: 12px; }
+    .footer p { margin: 5px 0; }
+    @media print { body { background: white; padding: 0; } .facture-container { box-shadow: none; padding: 30px; } }
+  </style>
+</head>
+<body>
+  <div class="facture-container">
+    <div class="header">
+      <div class="logo-section">
+        <span class="logo-icon">🌿</span>
+        <div class="logo-text">
+          <h1>Pati Pépinière</h1>
+          <p>Plants sélectionnés & expédition internationale</p>
+          <p>Cotonou, Bénin | +229 68 99 57 90</p>
+        </div>
+      </div>
+      <div class="facture-info">
+        <h2>FACTURE</h2>
+        <p><strong>N° ${numeroFacture}</strong></p>
+        <p>Date: ${dateFacture}</p>
+        <span class="badge-payee">✓ PAYÉE</span>
+      </div>
+    </div>
+    <div class="section">
+      <p class="section-title">Facturer à</p>
+      <div class="client-info">
+        <p><strong>${infosClient.prenom} ${infosClient.nom}</strong></p>
+        <p>📞 ${infosClient.telephone}</p>
+        ${infosClient.email ? `<p>✉️ ${infosClient.email}</p>` : ''}
+        <p>📍 ${infosClient.adresse}</p>
+        <p>${infosClient.ville}, ${infosClient.pays}</p>
+      </div>
+    </div>
+    <div class="section">
+      <p class="section-title">Détails de la commande</p>
+      <table>
+        <thead><tr><th>Produit</th><th class="text-right">Qté</th><th class="text-right">Prix unitaire</th><th class="text-right">Total</th></tr></thead>
+        <tbody>
+          ${panier.map(item => `
+            <tr><td>${item.nom}</td><td class="text-right">${item.qt}</td><td class="text-right">${item.prix.toLocaleString()} FCFA</td><td class="text-right">${(item.prix * item.qt).toLocaleString()} FCFA</td></tr>
+          `).join('')}
+        </tbody>
+      </table>
+    </div>
+    <div class="totals">
+      ${economieTotale > 0 ? `
+        <div class="total-row"><span>Sous-total</span><span>${(totalPanier + economieTotale).toLocaleString()} FCFA</span></div>
+        <div class="total-row" style="color:#15803d;"><span>Remise</span><span>-${economieTotale.toLocaleString()} FCFA</span></div>
+      ` : ''}
+      <div class="total-row grand-total"><span>TOTAL À PAYER</span><span>${totalPanier.toLocaleString()} FCFA</span></div>
+    </div>
+    <div class="footer">
+      <p><strong>Merci pour votre confiance !</strong></p>
+      <p>Garantie de survie 98% | Support technique 6 mois inclus</p>
+    </div>
+  </div>
+  <script>window.onload = () => { window.print(); };</script>
+</body>
+</html>`;
+
+    printWindow.document.write(factureHTML);
+    printWindow.document.close();
+  };
+*/
+
+// 3. DANS envoyerCommande(), AJOUTER creerFacture() AVANT window.open:
+/*
+  const envoyerCommande = () => {
+    if (etapeCommande === 0) {
+      setPanierOuvert(true);
+      setEtapeCommande(1);
+      return;
+    }
+    if (!infosClient.nom || !infosClient.telephone) {
+      montrerNotification('Veuillez remplir tous les champs obligatoires', 'error');
+      return;
+    }
+    setChargement(true);
+    const msg = panier.map((i) => `• ${i.nom} x${i.qt} = ${(i.prix * i.qt).toLocaleString()} FCFA`).join("%0A");
+    const total = `%0A%0A*Total : ${totalPanier.toLocaleString()} FCFA*%0A%0A`;
+    const client = `*Client :* ${infosClient.prenom} ${infosClient.nom}%0A📞 ${infosClient.telephone}%0A✉️ ${infosClient.email || 'Non fourni'}%0A📍 ${infosClient.ville}, ${infosClient.pays}%0A🏠 ${infosClient.adresse}`;
+    setTimeout(() => {
+      setChargement(false);
+      setEtapeCommande(2);
+      creerFacture(); // ← AJOUTEZ CETTE LIGNE ICI
+      window.open(`https://wa.me/${numeroWhatsapp}?text=🌱 *NOUVELLE COMMANDE*%0A%0A${msg}${total}${client}`, "_blank", "noopener,noreferrer");
+    }, 1500);
+  };
+*/
+
+// 4. DANS LE HEADER (après le bouton panier), AJOUTER:
+/*
+  <button onClick={() => setModalHistorique(true)} className={`relative p-2 rounded-lg transition ${modeSombre ? 'bg-gray-700 hover:bg-gray-600' : 'bg-gray-100 hover:bg-gray-200'}`} title="Historique factures">
+    📄
+    {historiqueFactures.length > 0 && (
+      <span className="absolute -top-1 -right-1 bg-blue-500 text-white text-xs w-5 h-5 rounded-full flex items-center justify-center font-bold">{historiqueFactures.length}</span>
+    )}
+  </button>
+*/
+
+// 5. À LA FIN DU RETURN (avant le dernier </div>), AJOUTER LES MODALS:
+/*
+  {factureVisible && (
+    <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 p-4" onClick={() => setFactureVisible(false)}>
+      <div className={`rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto ${modeSombre ? 'bg-gray-800' : 'bg-white'} p-8`} onClick={(e) => e.stopPropagation()}>
+        <div className="text-center mb-6">
+          <div className="text-6xl mb-4">🌿</div>
+          <h2 className={`text-3xl font-bold ${modeSombre ? 'text-white' : 'text-green-900'}`}>Facture Générée</h2>
+          <p className={`mt-2 ${modeSombre ? 'text-gray-400' : 'text-gray-600'}`}>N° {numeroFacture}</p>
+          <p className={`text-sm ${modeSombre ? 'text-gray-500' : 'text-gray-500'}`}>{dateFacture}</p>
+        </div>
+        <div className={`rounded-xl p-6 mb-6 ${modeSombre ? 'bg-gray-700' : 'bg-green-50'}`}>
+          <h3 className={`font-bold mb-4 ${modeSombre ? 'text-white' : 'text-gray-900'}`}>📋 Récapitulatif</h3>
+          <div className="space-y-2">
+            {panier.map((item, i) => (
+              <div key={i} className="flex justify-between text-sm">
+                <span className={modeSombre ? 'text-gray-300' : 'text-gray-700'}>{item.nom} x{item.qt}</span>
+                <span className="font-bold">{(item.prix * item.qt).toLocaleString()} FCFA</span>
+              </div>
+            ))}
+          </div>
+          <div className={`border-t mt-4 pt-4 ${modeSombre ? 'border-gray-600' : 'border-green-200'}`}>
+            {economieTotale > 0 && (
+              <div className="flex justify-between text-sm text-green-600 mb-2">
+                <span>Remise</span><span>-{economieTotale.toLocaleString()} FCFA</span>
+              </div>
+            )}
+            <div className="flex justify-between text-xl font-bold">
+              <span className={modeSombre ? 'text-white' : 'text-gray-900'}>Total</span>
+              <span className="text-green-600">{totalPanier.toLocaleString()} FCFA</span>
+            </div>
+          </div>
+        </div>
+        <div className="grid grid-cols-2 gap-3">
+          <button onClick={imprimerFacture} className="bg-green-600 text-white py-3 rounded-xl font-bold hover:bg-green-700 transition">🖨️ Imprimer / PDF</button>
+          <button onClick={() => setFactureVisible(false)} className={`py-3 rounded-xl font-bold transition ${modeSombre ? 'bg-gray-700 hover:bg-gray-600 text-gray-200' : 'bg-gray-200 hover:bg-gray-300 text-gray-800'}`}>Fermer</button>
+        </div>
+      </div>
+    </div>
+  )}
+
+  {modalHistorique && (
+    <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 p-4" onClick={() => setModalHistorique(false)}>
+      <div className={`rounded-2xl max-w-3xl w-full max-h-[90vh] overflow-y-auto ${modeSombre ? 'bg-gray-800' : 'bg-white'} p-8`} onClick={(e) => e.stopPropagation()}>
+        <div className="flex justify-between items-center mb-6">
+          <h2 className={`text-2xl font-bold ${modeSombre ? 'text-white' : 'text-gray-900'}`}>📄 Historique des Factures</h2>
+          <button onClick={() => setModalHistorique(false)} className="text-2xl hover:text-red-500 transition">✕</button>
+        </div>
+        {historiqueFactures.length === 0 ? (
+          <div className="text-center py-10">
+            <div className="text-5xl mb-4">📭</div>
+            <p className={modeSombre ? 'text-gray-400' : 'text-gray-500'}>Aucune facture générée</p>
+          </div>
+        ) : (
+          <div className="space-y-3">
+            {historiqueFactures.map((facture, i) => (
+              <div key={i} className={`rounded-xl p-4 ${modeSombre ? 'bg-gray-700' : 'bg-gray-50'} flex justify-between items-center`}>
+                <div>
+                  <p className={`font-bold ${modeSombre ? 'text-white' : 'text-gray-900'}`}>{facture.numero}</p>
+                  <p className={`text-sm ${modeSombre ? 'text-gray-400' : 'text-gray-500'}`}>{facture.date} • {facture.client}</p>
+                  <p className="text-sm text-green-600 font-bold">{facture.total.toLocaleString()} FCFA</p>
+                </div>
+                <span className="bg-green-100 text-green-800 text-xs font-bold px-3 py-1 rounded-full">{facture.statut}</span>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  )}
+*/
